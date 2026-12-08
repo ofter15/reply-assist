@@ -14,9 +14,16 @@
 
 ## 微信聊天记录怎么导入
 
-实际验证过的上游导出工具是 **334456777/WeFlow**，它是 WeFlow 的 Rust CLI 分支。初次导入先在电脑上使用该工具导出自己的聊天记录，再用本仓库的打包器转换格式。 [本项目使用的 WeFlow 分支](https://github.com/334456777/WeFlow) · [WeFlow 上游项目](https://github.com/hicccc77/WeFlow)
+**微信聊天记录导出由第三方项目 WeFlow 提供。** WeFlow 由 `hicccc77` 发起。本仓库提供 Android 回复助手和用于转换导出文件的 Windows 打包器。感谢 WeFlow 原作者、分支维护者和贡献者。
 
-1. 从 WeFlow 的导出结果中准备会话索引 `sessions.json`，以及 `导出JSON/` 下按编号存放的 ChatLab 格式会话 JSON。保持导出时的目录结构。
+### 到 WeFlow 项目下载导出工具
+
+- **WeFlow 原作者版**由 `hicccc77` 发布。到原项目的 Releases 下载 Windows 安装包，并查看该项目的使用说明。 [原项目下载页](https://github.com/hicccc77/WeFlow/releases) · [原项目主页](https://github.com/hicccc77/WeFlow)
+- **本导入流程实际验证的是 `334456777` 维护的 WeFlow Rust CLI 分支**。如果按下方步骤使用打包器，优先从这个分支维护者的 Releases 下载对应 Windows 架构的压缩包。 [兼容分支下载页](https://github.com/334456777/WeFlow/releases/latest) · [分支中文说明](https://github.com/334456777/WeFlow/blob/main/README.zh-CN.md)
+
+### 导出后打包并导入手机
+
+1. 按所选 WeFlow 版本的说明导出私聊。打包器需要会话索引 `sessions.json`，以及 `导出JSON/` 下按编号存放的 ChatLab 格式会话 JSON。保持导出时的目录结构。
 2. Windows 上安装 Python 3.9 或更新版本，在 `desktop-importer/` 双击 `打开导入工具.cmd`。目录与默认位置不同时，可用以下命令明确指定自己的导出目录。
 
    ```powershell

@@ -1,5 +1,7 @@
 # WeFlow Windows 导入打包器
 
+微信聊天记录由第三方项目 **WeFlow** 导出。本打包器读取导出的文件，生成供回复助手导入的 ZIP。请到各维护者自己的发布页下载导出程序。本打包器实际验证的是 `334456777` 维护的 Rust CLI 分支。 [WeFlow 原作者下载页](https://github.com/hicccc77/WeFlow/releases) · [兼容分支下载页](https://github.com/334456777/WeFlow/releases/latest)
+
 需要 Windows、Python 3.9 或更新版本以及浏览器。工具使用 Python 标准库，界面通过本机回环地址运行。
 
 ## Windows 界面
