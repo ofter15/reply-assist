@@ -1,0 +1,7 @@
+{
+  "success": true,
+  "data": [
+    {"exportIndex": 7, "type": 0, "selfWxid": "wxid_demo_self", "username": "wxid_demo_lan", "displayName": "林岚"},
+    {"exportIndex": 12, "type": 0, "selfWxid": "wxid_demo_self", "username": "wxid_demo_zhou", "displayName": "周舟"}
+  ]
+}

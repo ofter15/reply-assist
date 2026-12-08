@@ -1,0 +1,10 @@
+{
+  "chatlab": {"version": "0.0.2", "exportedAt": 1700000300, "generator": "WeFlow"},
+  "meta": {"name": "林岚", "platform": "wechat", "type": "private"},
+  "members": [{"platformId": "wxid_demo_self", "accountName": "我"}, {"platformId": "wxid_demo_lan", "accountName": "林岚"}],
+  "messages": [
+    {"type": 0, "platformMessageId": "00070001", "sender": "wxid_demo_lan", "timestamp": 1700000000, "content": "周六去看展吗？"},
+    {"type": 0, "platformMessageId": "00070002", "sender": "wxid_demo_self", "timestamp": 1700000030, "content": "可以。\n下午两点在门口见。"},
+    {"type": 1, "platformMessageId": "00070003", "sender": "wxid_demo_lan", "timestamp": 1700000060, "content": "[虚构附件]"}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "chatlab": {"version": "0.0.2", "exportedAt": 1700000300, "generator": "WeFlow"},
+  "meta": {"name": "周舟", "platform": "wechat", "type": "private"},
+  "members": [{"platformId": "wxid_demo_self", "accountName": "我"}, {"platformId": "wxid_demo_zhou", "accountName": "周舟"}],
+  "messages": [
+    {"type": 0, "sender": "wxid_demo_zhou", "timestamp": 1700000100, "content": "我把活动清单写好了。"},
+    {"type": 0, "platformMessageId": "9007199254740993", "sender": "wxid_demo_self", "timestamp": 1700000150, "content": "收到，谢谢！🙂"},
+    {"type": 0, "platformMessageId": "00120003", "sender": "wxid_demo_zhou", "timestamp": 1700000180, "content": "  "}
+  ]
+}

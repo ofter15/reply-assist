@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>微信私聊导出</title>
+<style>
+  :root { color-scheme: light; font-family: system-ui, "Microsoft YaHei", sans-serif; color: #172728;
+    --line: #d8e4df; --muted: #4a6461; --primary: #145e52; --paper: #fff; background: #edf4ef; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1120px; margin: 0 auto; padding: 34px 24px; }
+  h1 { margin: 0; font-size: clamp(25px, 5vw, 36px); letter-spacing: -.04em; }
+  h2 { margin: 0; font-size: 18px; }
+  p { margin: .5em 0; }
+  .muted { color: var(--muted); font-size: .88rem; }
+  .panels { display: grid; grid-template-columns: minmax(260px, .85fr) minmax(0, 1.4fr); gap: 16px; margin: 23px 0 16px; }
+  section, footer { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  section { display: flex; flex-direction: column; min-width: 0; }
+  input[type=search], input[type=text] { width: 100%; padding: 10px 12px; }
+  input, button { font: inherit; color: inherit; border-radius: 8px; border: 1px solid var(--line); }
+  input[type=checkbox] { accent-color: var(--primary); inline-size: 17px; block-size: 17px; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  button { cursor: pointer; padding: 9px 13px; background: white; }
+  button:hover { background: #edf4ef; }
+  button:disabled { opacity: .55; cursor: default; }
+  ul { list-style: none; margin: 12px 0 0; padding: 0; height: min(47vh, 440px); min-height: 230px; overflow-y: auto; }
+  #contacts li { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+  #contacts button { text-align: left; flex: 1; min-width: 0; border: none; overflow-wrap: anywhere; }
+  #contacts button[aria-current=true] { color: var(--primary); background: #e2f1e9; }
+  .index { display: inline-block; color: var(--muted); font-size: .78rem; margin-left: 8px; }
+  #messages li { background: #f0f5f2; margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; }
+  .message { white-space: pre-wrap; overflow-wrap: anywhere; margin: 5px 0 0; }
+  .actions { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12px; }
+  .actions label { display: grid; gap: 5px; font-size: .9rem; min-width: 0; }
+  #export { background: var(--primary); color: white; border-color: var(--primary); font-weight: 600; }
+  #export:hover:not(:disabled) { background: #0d4d43; }
+  #search { margin-top: 10px; }
+  #status { min-height: 1.3em; overflow-wrap: anywhere; }
+  .error { color: #a02525; }
+  @media (max-width: 660px) { main { padding: 20px 14px; } .panels, .actions { grid-template-columns: 1fr; } }
+</style>
+<main>
+  <h1>微信私聊导出</h1>
+  <p id="catalog-status" class="muted" role="status">正在读取 WeFlow 会话清单…</p>
+  <div class="panels">
+    <section aria-labelledby="contacts-title">
+      <h2 id="contacts-title">联系人</h2>
+      <input type="search" id="search" placeholder="搜索显示名或编号" aria-label="搜索显示名或编号" disabled>
+      <ul id="contacts" aria-label="可导出的联系人"></ul>
+    </section>
+    <section aria-labelledby="preview-title">
+      <h2 id="preview-title">消息预览</h2>
+      <p id="preview-status" class="muted" role="status">点击联系人查看最近的文本消息。</p>
+      <ul id="messages" aria-label="最近的文本消息"></ul>
+    </section>
+  </div>
+  <footer>
+    <div class="actions">
+      <label>导入包保存路径 <input id="output" type="text" spellcheck="false" disabled></label>
+      <label>针对化工作区（可选）<input id="profiles" type="text" spellcheck="false" placeholder="填写根目录，按联系人同名匹配"></label>
+      <button id="export" type="button" disabled>导出已选联系人（0）</button>
+    </div>
+    <p id="status" class="muted" role="status"></p>
+  </footer>
+</main>
+<script nonce="__NONCE__">
+  const token = document.currentScript.nonce;
+  const byId = id => document.getElementById(id);
+  const search = byId('search');
+  const output = byId('output');
+  const exportButton = byId('export');
+  const selected = new Set();
+  let contacts = [];
+  let active;
+  let previewRequest = 0;
+  let exporting = false;
+
+  async function call(path, body = {}) {
+    let response;
+    try {
+      response = await fetch('/api/' + path, {
+        method: 'POST', headers: {'Content-Type': 'application/json', 'X-Wxreply-Token': token},
+        body: JSON.stringify(body)
+      });
+    } catch {
+      throw new Error('无法连接本机导入工具，请检查启动窗口是否仍在运行。');
+    }
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    return data;
+  }
+
+  function report(element, message, error = false) {
+    element.textContent = message;
+    element.classList.toggle('error', error);
+  }
+
+  function updateExportButton() {
+    exportButton.disabled = exporting || !selected.size || !output.value.trim();
+    exportButton.textContent = exporting ? '正在导出…' : `导出已选联系人（${selected.size}）`;
+  }
+
+  function renderContacts() {
+    const list = byId('contacts');
+    const query = search.value.trim().toLowerCase();
+    const visible = contacts.filter(contact => contact.displayName.toLowerCase().includes(query)
+      || String(contact.index).includes(query));
+    list.replaceChildren();
+    if (!visible.length) {
+      const empty = document.createElement('li');
+      empty.textContent = '没有匹配的联系人。';
+      list.append(empty);
+    }
+    for (const contact of visible) {
+      const row = document.createElement('li');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = selected.has(contact.index);
+      checkbox.setAttribute('aria-label', `选中 ${contact.displayName}，编号 ${contact.index}`);
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked) selected.add(contact.index);
+        else selected.delete(contact.index);
+        updateExportButton();
+      });
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-current', contact.index === active);
+      button.append(contact.displayName);
+      const index = document.createElement('span');
+      index.className = 'index';
+      index.textContent = `#${contact.index}`;
+      button.append(index);
+      button.addEventListener('click', () => {
+        list.querySelector('[aria-current=true]')?.setAttribute('aria-current', 'false');
+        button.setAttribute('aria-current', 'true');
+        preview(contact);
+      });
+      row.append(checkbox, button);
+      list.append(row);
+    }
+  }
+
+  async function preview(contact) {
+    active = contact.index;
+    const request = ++previewRequest;
+    const status = byId('preview-status');
+    const messages = byId('messages');
+    byId('preview-title').textContent = contact.displayName;
+    messages.replaceChildren();
+    report(status, '正在读取消息…');
+    try {
+      const result = await call('preview', {index: contact.index});
+      if (request !== previewRequest) return;
+      report(status, result.messages.length
+        ? `显示最近 ${result.messages.length} 条，共 ${result.counts.kept} 条可导出的文本消息。`
+        : '此会话没有可导出的文本消息。');
+      for (const message of result.messages) {
+        const row = document.createElement('li');
+        const heading = document.createElement('div');
+        heading.className = 'muted';
+        const time = new Date(message.timestamp * 1000).toLocaleString('zh-CN');
+        heading.textContent = `${message.sender} · ${time}`;
+        const text = document.createElement('p');
+        text.className = 'message';
+        text.textContent = message.text;
+        row.append(heading, text);
+        messages.append(row);
+      }
+      messages.scrollTop = messages.scrollHeight;
+    } catch (error) {
+      if (request === previewRequest) report(status, error.message, true);
+    }
+  }
+
+  exportButton.addEventListener('click', async () => {
+    exporting = true;
+    updateExportButton();
+    const status = byId('status');
+    report(status, '正在生成导入包…');
+    try {
+      const result = await call('export', {indices: [...selected], output: output.value, profiles: byId('profiles').value});
+      const counts = result.messages;
+      const skipped = counts.nonText + counts.blankText + counts.invalid;
+      const profiles = result.contactProfiles?.length ? `专属档案 ${result.contactProfiles.join('、')}。` : '';
+      const personal = result.personalProfile ? '已包含我的资料。' : '';
+      report(status, `已保存 ${result.workspaces} 个会话，${counts.kept} 条文本消息。跳过 ${skipped} 条消息。${profiles}${personal}${result.output}`);
+    } catch (error) {
+      report(status, error.message, true);
+    } finally {
+      exporting = false;
+      updateExportButton();
+    }
+  });
+
+  search.addEventListener('input', renderContacts);
+  output.addEventListener('input', updateExportButton);
+  call('contacts').then(result => {
+    contacts = result.contacts;
+    output.value = result.defaultPath;
+    search.disabled = output.disabled = false;
+    const parts = [`${result.availableContacts} 个联系人有编号导出`];
+    if (result.missingFiles) parts.push(`${result.missingFiles} 个会话缺少导出文件`);
+    if (result.unsupportedSessions) parts.push(`${result.unsupportedSessions} 个会话不属于私聊`);
+    report(byId('catalog-status'), parts.join(' · '));
+    renderContacts();
+  }).catch(error => report(byId('catalog-status'), error.message, true));
+</script>
